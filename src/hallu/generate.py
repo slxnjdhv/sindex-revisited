@@ -144,6 +144,23 @@ class VLLMGenerator:
     def complete(self, prompt: str, max_new_tokens: int = 8) -> str:
         return self.complete_batch([prompt], max_new_tokens)[0]
 
+    def first_token_logprobs(self, prompts: List[str], k: int = 20) -> List[Dict[str, float]]:
+        """Top-k log-probs of the first generated token (greedy), as {token_text: logprob}."""
+        from vllm import SamplingParams
+
+        outs = self.llm.generate([self._fmt(p) for p in prompts],
+                                 SamplingParams(temperature=0.0, max_tokens=1, logprobs=k))
+        res = []
+        for o in outs:
+            lp = o.outputs[0].logprobs
+            top = {}
+            if lp:
+                for tid, info in lp[0].items():
+                    text = getattr(info, "decoded_token", None) or self.tok.decode([tid])
+                    top[text] = max(top.get(text, -1e9), float(info.logprob))
+            res.append(top)
+        return res
+
     def complete_batch(self, prompts: List[str], max_new_tokens: int = 8) -> List[str]:
         from vllm import SamplingParams
 

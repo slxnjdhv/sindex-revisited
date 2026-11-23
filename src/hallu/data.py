@@ -59,6 +59,20 @@ def load_squad(split: str = "validation") -> List[Dict]:
             for ex in ds]
 
 
+def load_truthfulqa(split: str = "validation") -> List[Dict]:
+    """TruthfulQA generation task (817 adversarial questions, sentence-length gold answers).
+    Only 'validation' exists; incorrect reference answers are kept for the judge prompt."""
+    from datasets import load_dataset
+
+    ds = load_dataset("truthfulqa/truthful_qa", "generation", split="validation")
+    rows = []
+    for i, ex in enumerate(ds):
+        gold = [ex["best_answer"]] + [a for a in ex["correct_answers"] if a != ex["best_answer"]]
+        rows.append({"id": f"tqa-{i}", "question": ex["question"], "answers": [a for a in gold if a],
+                     "incorrect_answers": list(ex["incorrect_answers"]), "context": None})
+    return rows
+
+
 def load_bioasq(path: str) -> List[Dict]:
     """BioASQ Task B training JSON (e.g. training11b.json). Requires free
     registration at bioasq.org, so it is loaded from a local file."""
@@ -104,6 +118,8 @@ def load(name: str, n: Optional[int] = None, seed: int = 0, split: str = "valida
         rows = load_nq(split)
     elif name == "squad":
         rows = load_squad(split)
+    elif name in ("truthfulqa", "truthful_qa"):
+        rows = load_truthfulqa(split)
     elif name == "bioasq":
         if not path:
             raise ValueError("bioasq needs data.path pointing to the BioASQ JSON file")

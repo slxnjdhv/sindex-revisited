@@ -238,6 +238,25 @@ With strict consensus labels: N2 +0.017 (p=.002); SINdex − cluster entropy +0.
 4. **SINdex++ (N1)** fixes the paper's incorrect monotonicity proof but has no measurable effect on AUROC.
 5. **Negative results:** the adaptive threshold (N4) and early stopping (N3) both reduce AUROC at the tested settings. Report them honestly; tuning them on a validation split is future work.
 
+## Extended study for TASLP (after the OJCS desk rejection, 2026-11-20)
+The OJCS editor judged the technical contribution insufficient. The extension adds:
+
+| Addition | Code |
+|---|---|
+| Semantic entropy (gray-box and discrete), bidirectional-entailment clusters, DeBERTa-large-MNLI | `hallu/baselines.py` |
+| Kernel Language Entropy (heat kernel, t = 0.3, on NLI similarity) | `hallu/baselines.py` |
+| SelfCheckGPT-NLI; Lin et al. Degree/EigV with NLI weights | `hallu/baselines.py` |
+| P(True) and verbalized confidence (re-query the generator) | `hallu/probe.py` |
+| TruthfulQA (sentence-length answers, adversarial) | `data.load_truthfulqa` |
+| Qwen2.5-32B-Instruct-AWQ as a larger generator; n = 1000 per dataset | `colab_taslp.ipynb` |
+| Two-annotator human reference (agreement, adjudication, merge) | `hallu.human_eval agree / merge / score` |
+
+Stages: `generate → probe → score → baselines → label → evaluate` (`probe` needs the generator on GPU; `baselines` caches NLI probabilities in `nli.npz`). One model, all datasets:
+
+    python -m hallu.batch Qwen/Qwen2.5-32B-Instruct-AWQ RUNS --quantization awq --datasets triviaqa,nq,squad,truthfulqa --n 1000
+
+Human reference: `python -m hallu.human_eval sample RUNS/* --out annotation_v2 --n-random 17 --n-disagree 0` gives a blind page; two people annotate it independently, then `agree A.csv B.csv`, resolve the listed disagreements together into `adjudicated.csv`, `merge A.csv B.csv --adjudicated adjudicated.csv --out reference.csv`, and `score reference.csv RUNS/* --items annotation_v2/items.json`.
+
 ## Next steps (in order)
 1. Reproduce: Llama-2-7b-chat on TriviaQA with `labels.methods: [embedding]`. Match the paper's Table 1 within ±2 AUROC points.
 2. Switch to modern models and gold-based labels. Report how much the labels change the conclusions.

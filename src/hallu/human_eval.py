@@ -43,10 +43,17 @@ def _by_id(rows: List[Dict]) -> Dict[str, Dict]:
 
 
 def _dataset(run: Path) -> str:
-    for d in ("triviaqa", "nq", "squad", "bioasq"):
+    for d in ("triviaqa", "truthfulqa", "nq", "squad", "bioasq"):
         if d in run.name.lower():
             return d
     return run.name
+
+
+def _prefix(run: Path, runs: List[Path]) -> str:
+    """Item-key prefix: the dataset name when it identifies the run uniquely (keeps old
+    annotation files valid), otherwise the run folder name (several models, same dataset)."""
+    d = _dataset(run)
+    return d if sum(_dataset(r) == d for r in runs) == 1 else run.name
 
 
 def make_sample(runs: List[Path], out: Path, n_random: int, n_disagree: int, seed: int) -> None:
@@ -66,7 +73,7 @@ def make_sample(runs: List[Path], out: Path, n_random: int, n_disagree: int, see
         for subset, chosen in (("random", rnd), ("disagree", dis)):
             for i in chosen:
                 g = gens[i]
-                items.append({"key": f"{_dataset(run)}::{i}", "dataset": _dataset(run), "run": run.name,
+                items.append({"key": f"{_prefix(run, runs)}::{i}", "dataset": _dataset(run), "run": run.name,
                               "id": i, "subset": subset, "question": g["question"],
                               "gold": g["answers"][:6], "answer": g["most_likely"]["text"]})
     rng.shuffle(items)  # mix datasets and subsets so the annotator can't tell them apart
@@ -100,7 +107,7 @@ def score(ann_csv: Path, runs: List[Path], items_json: Path) -> None:
     labs = {}
     for run in runs:
         for i, r in _by_id(_read(run / "labels.jsonl")).items():
-            labs[f"{_dataset(run)}::{i}"] = r
+            labs[f"{_prefix(run, runs)}::{i}"] = r
     keys = [k for k in human if k in items and k in labs]
     methods = sorted({c for k in keys for c in labs[k] if c not in LABEL_COLS_SKIP})
     print(f"{len(keys)} annotated items used (unsure / missing skipped)")
@@ -143,6 +150,30 @@ def agree(a_csv: Path, b_csv: Path) -> None:
             print(f"  disagree {k}: {a_csv.name}={a[k]}  {b_csv.name}={b[k]}")
 
 
+def merge(a_csv: Path, b_csv: Path, out_csv: Path, adjudicated: Path = None) -> None:
+    """Gold reference from two annotators: keep items where both agree (correct/wrong);
+    disputed items take the verdict from the adjudication CSV (key,verdict) if given,
+    otherwise they are listed and left out."""
+    a, b = _read_verdicts(a_csv), _read_verdicts(b_csv)
+    adj = _read_verdicts(adjudicated) if adjudicated else {}
+    final, open_ = {}, []
+    for k in sorted(set(a) & set(b)):
+        if a[k] == b[k] and a[k] in ("correct", "wrong"):
+            final[k] = a[k]
+        elif adj.get(k) in ("correct", "wrong"):
+            final[k] = adj[k]
+        else:
+            open_.append(k)
+    with open(out_csv, "w", newline="") as f:
+        w = csv.writer(f, quoting=csv.QUOTE_ALL)
+        w.writerow(["key", "verdict"])
+        for k, v in final.items():
+            w.writerow([k, v])
+    print(f"{len(final)} items in reference -> {out_csv}; {len(open_)} still need adjudication")
+    for k in open_:
+        print(f"  open {k}: A={a.get(k)} B={b.get(k)}")
+
+
 def make_subset(items_json: Path, ann_csv: Path, out: Path, n: int, seed: int) -> None:
     """Random subset of already-annotated items (correct/wrong) for a second annotator."""
     items = json.loads(items_json.read_text())
@@ -174,6 +205,11 @@ def main(argv=None):
     s.add_argument("--n-random", type=int, default=50)
     s.add_argument("--n-disagree", type=int, default=17)
     s.add_argument("--seed", type=int, default=0)
+    m = sub.add_parser("merge")
+    m.add_argument("a")
+    m.add_argument("b")
+    m.add_argument("--out", default="reference.csv")
+    m.add_argument("--adjudicated", default=None)
     c = sub.add_parser("score")
     c.add_argument("annotations")
     c.add_argument("runs", nargs="+")
@@ -181,6 +217,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == "agree":
         agree(Path(a.a), Path(a.b))
+        return
+    if a.cmd == "merge":
+        merge(Path(a.a), Path(a.b), Path(a.out), Path(a.adjudicated) if a.adjudicated else None)
         return
     if a.cmd == "subset":
         make_subset(Path(a.items), Path(a.annotations), Path(a.out), a.n, a.seed)

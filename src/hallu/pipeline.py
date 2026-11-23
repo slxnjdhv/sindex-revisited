@@ -111,6 +111,52 @@ def stage_score(cfg: Dict) -> None:
     print(f"[score] {len(rows)} questions scored in {time.time() - t0:.1f}s")
 
 
+def stage_baselines(cfg: Dict) -> None:
+    """NLI-based baselines (SE, KLE, SelfCheckGPT-NLI, NLI-weighted Lin). Caches NLI probs in nli.npz."""
+    from .baselines import DEFAULT_NLI, NLIModel, nli_baseline_scores, nli_tensors
+
+    B = cfg.get("baselines", {})
+    d = out_dir(cfg)
+    recs = read_jsonl(d / "generations.jsonl")
+    cache_path = d / "nli.npz"
+    cache = dict(np.load(cache_path, allow_pickle=False)) if cache_path.exists() else {}
+    nli = None
+    rows = []
+    t0 = time.time()
+    for k, rec in enumerate(recs):
+        key_p, key_m = f"{rec['id']}|pair", f"{rec['id']}|ml"
+        if key_p not in cache:
+            if nli is None:
+                nli = NLIModel(B.get("nli_model", DEFAULT_NLI), device=B.get("device"),
+                               batch_size=int(B.get("batch_size", 64)))
+            T = nli_tensors(nli, rec["question"], [x["text"] for x in rec["samples"]], rec["most_likely"]["text"])
+            cache[key_p], cache[key_m] = T["pair"], T["ml"]
+        sc = nli_baseline_scores(cache[key_p], cache[key_m],
+                                 logliks=[x.get("loglik") for x in rec["samples"]],
+                                 lengths=[x.get("length") for x in rec["samples"]])
+        rows.append({"id": rec["id"], **sc})
+        if nli is not None and (k + 1) % 200 == 0:
+            np.savez_compressed(cache_path, **cache)
+            print(f"[baselines] {k + 1}/{len(recs)} ({time.time() - t0:.0f}s)", flush=True)
+    np.savez_compressed(cache_path, **cache)
+    write_jsonl(d / "baselines.jsonl", rows)
+    print(f"[baselines] {len(rows)} questions in {time.time() - t0:.1f}s")
+
+
+def load_all_scores(d: Path) -> Dict[str, Dict]:
+    """scores.jsonl merged with baselines.jsonl and probes.jsonl when present."""
+    scores = {r["id"]: dict(r) for r in read_jsonl(d / "scores.jsonl")}
+    for extra in ("baselines.jsonl", "probes.jsonl"):
+        p = d / extra
+        if p.exists():
+            for r in read_jsonl(p):
+                if r["id"] in scores:
+                    for k, v in r.items():
+                        if k != "id" and not k.endswith("_raw"):
+                            scores[r["id"]][k] = float("nan") if v is None else v
+    return scores
+
+
 def stage_label(cfg: Dict) -> None:
     L = cfg["labels"]
     recs = read_jsonl(out_dir(cfg) / "generations.jsonl")
@@ -146,11 +192,15 @@ def stage_label(cfg: Dict) -> None:
 def stage_evaluate(cfg: Dict) -> Dict:
     E = cfg.get("evaluation", {})
     d = out_dir(cfg)
-    scores = {r["id"]: r for r in read_jsonl(d / "scores.jsonl")}
+    scores = load_all_scores(d)
     labels = {r["id"]: r for r in read_jsonl(d / "labels.jsonl")}
     ids = [i for i in scores if i in labels]
-    score_keys = [k for k in scores[ids[0]] if k != "id" and not k.endswith(":threshold")
-                  and not k.endswith("n_used") and k != "n_singletons"]
+    score_keys = sorted({k for i in ids for k in scores[i]
+                         if k != "id" and not k.endswith(":threshold") and not k.endswith("n_used")
+                         and k != "n_singletons"})
+    for i in ids:
+        for k in score_keys:
+            scores[i].setdefault(k, float("nan"))
     label_keys = [k for k in labels[ids[0]] if k not in ("id", "pred", "gold")]
     n_boot = int(E.get("n_boot", 2000))
     report = {"n_questions": len(ids), "config": cfg.get("_config_path"), "results": {}}
@@ -199,18 +249,27 @@ def _print_report(rep: Dict) -> None:
                           f"CI[{pr['lo']:+.3f},{pr['hi']:+.3f}] p={pr['p_value']:.3f}")
 
 
-STAGES = {"generate": stage_generate, "score": stage_score, "label": stage_label, "evaluate": stage_evaluate}
+def stage_probe(cfg: Dict) -> None:
+    from .probe import run_probes
+
+    run_probes(cfg)
+
+
+STAGES = {"generate": stage_generate, "score": stage_score, "baselines": stage_baselines,
+          "label": stage_label, "evaluate": stage_evaluate}
+EXTRA_STAGES = {"probe": stage_probe}  # needs the generator on GPU; run explicitly
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
-    ap.add_argument("--stage", default="all", choices=["all"] + list(STAGES))
+    ap.add_argument("--stage", default="all", choices=["all"] + list(STAGES) + list(EXTRA_STAGES))
     a = ap.parse_args(argv)
     cfg = load_cfg(a.config)
+    allst = {**STAGES, **EXTRA_STAGES}
     for name in (list(STAGES) if a.stage == "all" else [a.stage]):
         print(f"\n##### stage: {name}")
-        STAGES[name](cfg)
+        allst[name](cfg)
 
 
 if __name__ == "__main__":

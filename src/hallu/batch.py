@@ -49,8 +49,10 @@ def make_config(model: str, dataset: str, out: Path, n: int, P: int, dtype: str,
         "evaluation": {
             "n_boot": 2000, "compare_against": "sindex",
             "compare": ["sindex_pp", "cluster_entropy", "adaptive:sindex_pp", "nli:sindex_pp",
-                        "adaptive_nli:sindex_pp", "early_stop:sindex_pp", "lin_eigv"],
+                        "adaptive_nli:sindex_pp", "early_stop:sindex_pp", "lin_eigv",
+                        "se", "se_discrete", "kle", "selfcheck_nli", "lin_eigv_nli", "p_true", "verbal_conf"],
         },
+        "baselines": {"nli_model": "microsoft/deberta-large-mnli", "device": "cuda", "batch_size": 128},
     }
 
 
@@ -81,7 +83,7 @@ def main(argv=None):
         cfg_path.write_text(yaml.safe_dump(make_config(a.model, ds, out, a.n, a.P, a.dtype, a.quantization),
                                            sort_keys=False))
         print(f"\n########## {tag} / {ds} -> {out}", flush=True)
-        for stage in ("generate", "score", "label", "evaluate"):
+        for stage in ("generate", "probe", "score", "baselines", "label", "evaluate"):
             rc = run([sys.executable, "-m", "hallu.pipeline", "--config", str(cfg_path), "--stage", stage])
             if rc != 0:
                 print(f"!! {ds}: stage {stage} failed (exit {rc}); skipping rest of this dataset", flush=True)
