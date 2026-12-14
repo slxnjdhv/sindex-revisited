@@ -110,11 +110,17 @@ class HFGenerator:
 class VLLMGenerator:
     def __init__(self, model_name: str, use_chat_template: bool = True, gpu_memory_utilization: float = 0.85,
                  max_model_len: int = 4096, quantization: Optional[str] = None, dtype: str = "auto"):
+        import os
         from vllm import LLM
 
-        # dtype "half" is needed on GPUs without bfloat16 (e.g. Colab T4)
+        # dtype "half" is needed on GPUs without bfloat16 (e.g. T4). Environment overrides let a
+        # multi-GPU host (e.g. Kaggle 2xT4) run unchanged configs: HALLU_DTYPE=half HALLU_TP=2.
+        if dtype == "auto" and os.environ.get("HALLU_DTYPE"):
+            dtype = os.environ["HALLU_DTYPE"]
+        tp = int(os.environ.get("HALLU_TP", "1"))
         self.llm = LLM(model=model_name, gpu_memory_utilization=gpu_memory_utilization,
-                       max_model_len=max_model_len, quantization=quantization, dtype=dtype)
+                       max_model_len=max_model_len, quantization=quantization, dtype=dtype,
+                       tensor_parallel_size=tp)
         self.tok = self.llm.get_tokenizer()
         self.use_chat = use_chat_template and getattr(self.tok, "chat_template", None)
 
