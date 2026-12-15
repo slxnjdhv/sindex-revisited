@@ -1,0 +1,30 @@
+\begin{table*}[t]\centering
+\caption{AUROC for hallucination detection (labels: majority of three LLM judges). TQA = TriviaQA, TfQA = TruthfulQA; $n{=}1000$ per dataset (TruthfulQA: 817). Mean is over the 12 columns. Bold: best in column. $^{\dagger}$: higher than SINdex, one-sided paired bootstrap $p<0.05$ (2{,}000 resamples; not computed for Degree (NLI)). Semantic entropy and predictive entropy need token log-probabilities; P(True) re-queries the generator.}
+\label{tab:main}\footnotesize\setlength{\tabcolsep}{2.9pt}
+\begin{tabular}{l*{12}{c}c}\toprule
+ & \multicolumn{4}{c}{Qwen2.5-7B} & \multicolumn{4}{c}{Llama-3.1-8B} & \multicolumn{4}{c}{Qwen2.5-32B} & \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}\cmidrule(lr){10-13}
+Detector & TQA & NQ & SQuAD & TfQA & TQA & NQ & SQuAD & TfQA & TQA & NQ & SQuAD & TfQA & Mean\\\midrule
+\multicolumn{14}{l}{\emph{SINdex family (black-box, sampling)}}\\
+SINdex~\cite{abdaljalil2026sindex} & 0.848 & 0.782 & 0.679 & 0.573 & 0.848 & 0.717 & 0.794 & 0.595 & 0.838 & 0.740 & 0.756 & 0.580 & 0.729\\
+SINdex++ & 0.848 & 0.782 & 0.679 & 0.571 & 0.848 & 0.718 & 0.793 & 0.592 & 0.838 & 0.739 & 0.755 & 0.580 & 0.729\\
+SINdex++ + NLI & 0.856$^{\dagger}$ & 0.809$^{\dagger}$ & 0.678 & 0.583 & 0.856$^{\dagger}$ & 0.726$^{\dagger}$ & 0.810 & 0.599 & 0.837 & 0.759$^{\dagger}$ & 0.762 & 0.579 & 0.738\\
+SINdex++ + adaptive + NLI & 0.860$^{\dagger}$ & 0.813$^{\dagger}$ & 0.678 & 0.632$^{\dagger}$ & 0.852 & 0.686 & 0.818 & 0.607 & 0.840 & 0.770$^{\dagger}$ & 0.769$^{\dagger}$ & 0.601$^{\dagger}$ & 0.744\\
+\midrule
+\multicolumn{14}{l}{\emph{Other sampling-based baselines (black-box)}}\\
+Cluster entropy & 0.842 & 0.777 & 0.627 & 0.578$^{\dagger}$ & 0.842 & 0.716 & 0.766 & 0.594 & 0.833 & 0.739 & 0.728 & 0.593$^{\dagger}$ & 0.719\\
+Semantic entropy (discrete)~\cite{farquhar2024detecting} & 0.860$^{\dagger}$ & 0.814$^{\dagger}$ & 0.577 & 0.610$^{\dagger}$ & 0.859 & 0.710 & 0.735 & 0.598 & 0.824 & 0.769$^{\dagger}$ & 0.658 & 0.609$^{\dagger}$ & 0.718\\
+KLE~\cite{nikitin2024kernel} & 0.868$^{\dagger}$ & \textbf{0.825}$^{\dagger}$ & 0.719$^{\dagger}$ & 0.623$^{\dagger}$ & 0.878$^{\dagger}$ & 0.729 & \textbf{0.844}$^{\dagger}$ & 0.619 & 0.835 & 0.769$^{\dagger}$ & 0.776 & 0.595 & \textbf{0.757}\\
+SelfCheckGPT-NLI~\cite{manakul2023selfcheckgpt} & 0.869$^{\dagger}$ & 0.820$^{\dagger}$ & \textbf{0.720} & 0.630$^{\dagger}$ & 0.878$^{\dagger}$ & 0.727 & 0.819 & 0.607 & 0.831 & 0.777$^{\dagger}$ & \textbf{0.784} & 0.593 & 0.755\\
+EigV (embedding)~\cite{lin2024generating} & 0.838 & 0.774 & 0.672 & 0.593$^{\dagger}$ & 0.846 & 0.700 & 0.791 & 0.613$^{\dagger}$ & 0.834 & 0.732 & 0.755 & 0.591$^{\dagger}$ & 0.728\\
+EigV (NLI)~\cite{lin2024generating} & 0.861$^{\dagger}$ & 0.819$^{\dagger}$ & 0.716$^{\dagger}$ & 0.629$^{\dagger}$ & 0.860$^{\dagger}$ & 0.708 & 0.837$^{\dagger}$ & 0.613 & 0.834 & 0.772$^{\dagger}$ & 0.773 & 0.603$^{\dagger}$ & 0.752\\
+Degree (NLI)~\cite{lin2024generating} & 0.865 & 0.817 & 0.717 & 0.604 & 0.873 & 0.720 & 0.835 & 0.603 & 0.834 & 0.763 & 0.776 & 0.589 & 0.750\\
+\midrule
+\multicolumn{14}{l}{\emph{Likelihood-based (gray-box)}}\\
+Semantic entropy~\cite{kuhn2023semantic} & 0.859$^{\dagger}$ & 0.813$^{\dagger}$ & 0.577 & 0.602 & 0.865$^{\dagger}$ & 0.717 & 0.735 & 0.589 & 0.824 & 0.768$^{\dagger}$ & 0.658 & 0.604 & 0.718\\
+Predictive entropy & 0.827 & 0.749 & 0.636 & 0.577 & 0.840 & 0.735 & 0.803 & \textbf{0.658} & 0.836 & 0.722 & 0.707 & 0.577 & 0.722\\
+\midrule
+\multicolumn{14}{l}{\emph{Self-evaluation (re-query the generator)}}\\
+P(True)~\cite{kadavath2022language} & \textbf{0.883}$^{\dagger}$ & 0.806 & 0.680 & \textbf{0.650}$^{\dagger}$ & \textbf{0.893}$^{\dagger}$ & \textbf{0.769}$^{\dagger}$ & 0.640 & 0.639 & \textbf{0.909}$^{\dagger}$ & \textbf{0.791}$^{\dagger}$ & 0.552 & \textbf{0.748}$^{\dagger}$ & 0.747\\
+Verbalized confidence & 0.803 & 0.678 & 0.590 & 0.629$^{\dagger}$ & 0.618 & 0.623 & 0.551 & 0.622 & 0.799 & 0.699 & 0.596 & 0.705$^{\dagger}$ & 0.659\\
+\bottomrule\end{tabular}\end{table*}

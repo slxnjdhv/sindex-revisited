@@ -1,0 +1,17 @@
+\begin{table*}[t]\centering
+\caption{Effect of the correctness labels. For each labelling method: hallucination rate (\%) and SINdex AUROC, both averaged over the three generators; and Kendall's $\tau$ between the ranking of the 15 detectors under that method and under the main labels (mean over the 12 model--dataset runs). String-matching rules (top) overstate hallucination rates, most of all on the sentence-length TruthfulQA answers, and change which detector looks best.}
+\label{tab:labels}\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{l*{8}{c}c}\toprule
+ & \multicolumn{4}{c}{Hallucination rate (\%)} & \multicolumn{4}{c}{SINdex AUROC} & Ranking\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+Labels & TQA & NQ & SQuAD & TfQA & TQA & NQ & SQuAD & TfQA & $\tau$\\\midrule
+Exact match & 57 & 92 & 53 & 97 & 0.824 & 0.835 & 0.719 & 0.785 & 0.10\\
+Token F1 $\geq$ 0.5 & 47 & 85 & 30 & 71 & 0.827 & 0.807 & 0.726 & 0.701 & 0.09\\
+Embedding cos $>$ 0.95 & 60 & 92 & 57 & 93 & 0.813 & 0.829 & 0.692 & 0.760 & 0.07\\
+\midrule
+EM / contains ensemble & 36 & 68 & 10 & 92 & 0.809 & 0.700 & 0.726 & 0.708 & 0.33\\
+Judge: Qwen2.5-7B & 36 & 60 & 6 & 48 & 0.844 & 0.749 & 0.719 & 0.596 & 0.89\\
+Judge: Qwen2.5-14B & 37 & 59 & 8 & 48 & 0.841 & 0.744 & 0.701 & 0.572 & 0.84\\
+Judge: Granite-3.1-8B & 33 & 52 & 3 & 40 & 0.842 & 0.737 & 0.685 & 0.559 & 0.77\\
+Judges, majority (main) & 35 & 58 & 5 & 45 & 0.844 & 0.746 & 0.743 & 0.583 & 1.00\\
+\bottomrule\end{tabular}\end{table*}

@@ -1,0 +1,39 @@
+% Preview of the generated TASLP tables and figures (not the manuscript).
+%   cd sindex_research/paper_taslp && tectonic preview.tex
+\documentclass[journal]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{cite}
+\begin{document}
+\title{Tables and figures: TASLP extension (preview)}
+\maketitle
+
+\input{tables/tab_setup}
+\input{tables/tab_judges}
+\input{tables/tab_main}
+\input{tables/tab_paired}
+\input{tables/tab_labels}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{figures/fig_mean_auroc}
+\caption{Mean AUROC over the four datasets for each detector and generator (judges-majority labels). Grey bar: range across generators; black tick: mean of the three. SINdex-family detectors in bold.}
+\label{fig:mean}
+\end{figure}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figures/fig_delta}
+\caption{Paired AUROC difference against SINdex on the same questions, with 95\% paired-bootstrap intervals, for each generator and dataset. Intervals entirely right of zero indicate a reliable gain.}
+\label{fig:delta}
+\end{figure*}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{figures/fig_label_rates}
+\caption{Hallucination rate of the most likely answer under five labelling methods. String-matching rules overstate hallucination, most of all on TruthfulQA, whose reference answers are sentences.}
+\label{fig:labels}
+\end{figure*}
+
+\nocite{*}
+\bibliographystyle{IEEEtran}
+\bibliography{../paper/refs}
+\end{document}

@@ -1,0 +1,11 @@
+\begin{table}[t]\centering
+\caption{Agreement between label sources, pooled over all 11{,}451 answers (3 generators $\times$ 4 datasets): Cohen's $\kappa$. Last column: share labelled as hallucination.}
+\label{tab:judges}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccc}\toprule
+ & Q-7B & Q-14B & Gran. & Maj. & EM/c. & Hall.\,\%\\\midrule
+Qwen-7B judge & -- & 0.84 & 0.83 & 0.93 & 0.62 & 37.1\\
+Qwen-14B judge & 0.84 & -- & 0.81 & 0.91 & 0.61 & 37.6\\
+Granite judge & 0.83 & 0.81 & -- & 0.90 & 0.57 & 31.8\\
+Majority & 0.93 & 0.91 & 0.90 & -- & 0.61 & 35.1\\
+EM/contains & 0.62 & 0.61 & 0.57 & 0.61 & -- & 49.8\\
+\bottomrule\end{tabular}\end{table}

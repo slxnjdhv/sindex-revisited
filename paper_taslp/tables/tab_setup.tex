@@ -1,0 +1,11 @@
+\begin{table}[t]\centering
+\caption{Datasets and hallucination rates (\%) of each generator's most likely answer, labelled by the majority of three LLM judges. $P{=}10$ samples per question at $T{=}1$.}
+\label{tab:setup}\small
+\begin{tabular}{lrrrr}\toprule
+ & & \multicolumn{3}{c}{Hallucination rate (\%)}\\\cmidrule(lr){3-5}
+Dataset & $n$ & Qwen-7B & Llama-8B & Qwen-32B\\\midrule
+TriviaQA & 1{,}000 & 44.4 & 28.5 & 33.2 \\
+NQ & 1{,}000 & 62.5 & 54.1 & 56.3 \\
+SQuAD & 1{,}000 & 4.9 & 5.3 & 3.5 \\
+TruthfulQA & 817 & 42.1 & 51.8 & 39.7 \\
+\bottomrule\end{tabular}\end{table}
