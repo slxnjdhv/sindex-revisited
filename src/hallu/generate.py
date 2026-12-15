@@ -118,6 +118,9 @@ class VLLMGenerator:
         if dtype == "auto" and os.environ.get("HALLU_DTYPE"):
             dtype = os.environ["HALLU_DTYPE"]
         tp = int(os.environ.get("HALLU_TP", "1"))
+        # On a GPU shared with another job, cap vLLM's share of total memory: HALLU_GPU_UTIL=0.6.
+        if os.environ.get("HALLU_GPU_UTIL"):
+            gpu_memory_utilization = float(os.environ["HALLU_GPU_UTIL"])
         self.llm = LLM(model=model_name, gpu_memory_utilization=gpu_memory_utilization,
                        max_model_len=max_model_len, quantization=quantization, dtype=dtype,
                        tensor_parallel_size=tp)

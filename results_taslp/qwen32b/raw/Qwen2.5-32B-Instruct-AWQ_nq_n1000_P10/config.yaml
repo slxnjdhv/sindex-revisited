@@ -1,0 +1,71 @@
+seed: 0
+output_dir: ~/tip/sindex/runs/Qwen2.5-32B-Instruct-AWQ_nq_n1000_P10
+data:
+  name: nq
+  n: 1000
+generation:
+  backend: vllm
+  model: Qwen/Qwen2.5-32B-Instruct-AWQ
+  quantization: awq
+  dtype: auto
+  num_samples: 10
+  temperature: 1.0
+  low_temperature: 0.1
+  max_new_tokens: 64
+  batch_size: 32
+  gpu_memory_utilization: 0.85
+  max_model_len: 2048
+  use_context: true
+scoring:
+  embedding_model: sentence-transformers/all-MiniLM-L6-v2
+  device: cuda
+  distance_threshold: 0.05
+  string_mode: question_sep
+  singleton: one
+  lam: 1.0
+  variants:
+  - name: adaptive
+    adaptive: true
+  - name: rules
+    contradiction: rules
+  - name: nli
+    contradiction: nli
+  - name: adaptive_nli
+    adaptive: true
+    contradiction: nli
+  early_stop:
+    min_samples: 3
+    patience: 2
+    tol: 0.05
+labels:
+  methods:
+  - ensemble
+  - embedding
+  - em
+  - f1
+  f1_threshold: 0.5
+  embedding_model: sentence-transformers/all-MiniLM-L6-v2
+  embedding_threshold: 0.95
+  device: cuda
+evaluation:
+  n_boot: 2000
+  compare_against: sindex
+  compare:
+  - sindex_pp
+  - cluster_entropy
+  - adaptive:sindex_pp
+  - nli:sindex_pp
+  - adaptive_nli:sindex_pp
+  - early_stop:sindex_pp
+  - lin_eigv
+  - se
+  - se_discrete
+  - kle
+  - selfcheck_nli
+  - lin_eigv_nli
+  - p_true
+  - verbal_conf
+baselines:
+  nli_model: microsoft/deberta-large-mnli
+  device: cuda
+  batch_size: 128
